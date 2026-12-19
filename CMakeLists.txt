@@ -14,4 +14,5 @@ set(CMAKE_CXX_STANDARD 26)
 
 set(CINA_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
+enable_testing()
 add_subdirectory(cina)

@@ -3,6 +3,7 @@
 
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace cina {
 constexpr auto incompatible_tags_message(const std::string_view tag1,
@@ -12,6 +13,7 @@ constexpr auto incompatible_tags_message(const std::string_view tag1,
   message.append(tag1);
   message.append(" from a type with a different tag ");
   message.append(tag2);
+  return message;
 }
 
 template <typename> constexpr bool dependent_false = false;
