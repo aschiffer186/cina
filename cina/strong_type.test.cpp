@@ -25,4 +25,116 @@ TEST(strong_type, constructor) {
                                         const int&&>));
   EXPECT_TRUE(
       (std::constructible_from<cina::strong_type<const int&, "Tag">, int&>));
+
+  // Check pointer rules are followed
+  EXPECT_FALSE(
+      (std::constructible_from<cina::strong_type<int*, "Tag">, const int*>));
+  EXPECT_TRUE(
+      (std::constructible_from<cina::strong_type<const int*, "Tag">, int*>));
+
+  // Check that we allow derived -> base conversions
+  class base {};
+
+  class derived : public base {};
+
+  EXPECT_TRUE(
+      (std::constructible_from<cina::strong_type<base&, "Tag">, derived&>));
+  EXPECT_FALSE(
+      (std::constructible_from<cina::strong_type<derived&, "Tag">, base&>));
+  EXPECT_TRUE(
+      (std::constructible_from<cina::strong_type<base*, "Tag">, derived*>));
+  EXPECT_FALSE(
+      (std::constructible_from<cina::strong_type<derived*, "Tag">, base*>));
+}
+
+TEST(strong_type, dereference) {
+  // No non-const lvalue reference for normal types
+  cina::strong_type<int, "Tag"> st;
+  EXPECT_TRUE((std::same_as<decltype(*st), const int&>));
+
+  const cina::strong_type<int, "Tag"> st2;
+  EXPECT_TRUE((std::same_as<decltype(*st2), const int&>));
+
+  cina::strong_type<const int, "Tag"> st3;
+  EXPECT_TRUE((std::same_as<decltype(*st3), const int&>));
+
+  const cina::strong_type<const int, "Tag"> st4;
+  EXPECT_TRUE((std::same_as<decltype(*st4), const int&>));
+
+  // Allow non-const rvalue reference
+  EXPECT_TRUE((std::same_as<decltype(*std::move(st)), int&&>));
+  EXPECT_TRUE((std::same_as<decltype(*std::move(st2)), const int&&>));
+  EXPECT_TRUE((std::same_as<decltype(*std::move(st3)), const int&&>));
+  EXPECT_TRUE((std::same_as<decltype(*std::move(st4)), const int&&>));
+
+  // Allow non-const lvalue reference for reference types
+  // Ensure shallow const
+  int i;
+  cina::strong_type<int&, "Tag"> rt{i};
+  EXPECT_TRUE((std::same_as<decltype(*rt), int&>));
+
+  const cina::strong_type<int&, "Tag"> rt2{i};
+  EXPECT_TRUE((std::same_as<decltype(*rt2), int&>));
+
+  cina::strong_type<const int&, "Tag"> rt3{i};
+  EXPECT_TRUE((std::same_as<decltype(*rt3), const int&>));
+
+  cina::strong_type<const int&, "Tag"> rt4{i};
+  EXPECT_TRUE((std::same_as<decltype(*rt4), const int&>));
+
+  // Allow non-const lvalue reference for pointer types
+  // Ensure shallow const
+  cina::strong_type<int*, "Tag"> pt{&i};
+  EXPECT_TRUE((std::same_as<decltype(*pt), int&>));
+
+  const cina::strong_type<int*, "Tag"> pt2{&i};
+  EXPECT_TRUE((std::same_as<decltype(*pt2), int&>));
+
+  cina::strong_type<const int*, "Tag"> pt3{&i};
+  EXPECT_TRUE((std::same_as<decltype(*pt3), const int&>));
+
+  const cina::strong_type<const int*, "Tag"> pt4{&i};
+  EXPECT_TRUE((std::same_as<decltype(*pt4), const int&>));
+}
+
+TEST(strong_type, indirection) {
+  // Allow non-const pointers for normal-types
+  cina::strong_type<int, "Tag"> st;
+  EXPECT_TRUE((std::same_as<decltype(st.operator->()), int*>));
+
+  const cina::strong_type<int, "Tag"> st2;
+  EXPECT_TRUE((std::same_as<decltype(st2.operator->()), const int*>));
+
+  cina::strong_type<const int, "Tag"> st3;
+  EXPECT_TRUE((std::same_as<decltype(st3.operator->()), const int*>));
+
+  const cina::strong_type<const int, "Tag"> st4;
+  EXPECT_TRUE((std::same_as<decltype(st4.operator->()), const int*>));
+
+  // Ensure shallow const for references
+  int i;
+  cina::strong_type<int&, "Tag"> rt{i};
+  EXPECT_TRUE((std::same_as<decltype(rt.operator->()), int*>));
+
+  const cina::strong_type<int&, "Tag"> rt2{i};
+  EXPECT_TRUE((std::same_as<decltype(rt2.operator->()), int*>));
+
+  cina::strong_type<const int&, "Tag"> rt3{i};
+  EXPECT_TRUE((std::same_as<decltype(rt3.operator->()), const int*>));
+
+  const cina::strong_type<const int&, "Tag"> rt4{i};
+  EXPECT_TRUE((std::same_as<decltype(rt4.operator->()), const int*>));
+
+  // Ensure shallow const for pointers
+  cina::strong_type<int*, "Tag"> pt;
+  EXPECT_TRUE((std::same_as<decltype(pt.operator->()), int*>));
+
+  const cina::strong_type<int*, "Tag"> pt2;
+  EXPECT_TRUE((std::same_as<decltype(pt2.operator->()), int*>));
+
+  cina::strong_type<const int*, "Tag"> pt3;
+  EXPECT_TRUE((std::same_as<decltype(pt3.operator->()), const int*>));
+
+  const cina::strong_type<const int*, "Tag"> pt4;
+  EXPECT_TRUE((std::same_as<decltype(pt4.operator->()), const int*>));
 }
