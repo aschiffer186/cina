@@ -14,5 +14,17 @@
             "inherits": "base",
             "generator": "Ninja Multi-Config"
         }
+    ],
+    "buildPresets": [
+        {
+            "name": "ninja-multi-config-debug",
+            "configurePreset": "ninja-multi-config",
+            "configuration": "Debug"
+        },
+        {
+            "name": "ninja-multi-config-release",
+            "configurePreset": "ninja-multi-config",
+            "configuration": "Release"
+        }
     ]
 }

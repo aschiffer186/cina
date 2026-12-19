@@ -70,3 +70,4 @@ Testing/
 
 # VS Code generated files
 .vscode/
+.clangd
