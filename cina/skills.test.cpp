@@ -26,6 +26,12 @@ TEST(skills, dereference) {
   EXPECT_TRUE((std::same_as<decltype(*ct2), const int&>));
   EXPECT_EQ(*ct2, 0);
 
+  // Test we get rvalue-references when moving non-reference types
+  EXPECT_TRUE((std::same_as<decltype(*std::move(t1)), int&&>));
+  EXPECT_TRUE((std::same_as<decltype(*std::move(t2)), const int&&>));
+  EXPECT_TRUE((std::same_as<decltype(*std::move(ct1)), const int&&>));
+  EXPECT_TRUE((std::same_as<decltype(*std::move(ct2)), const int&&>));
+
   // Test that references have shallow const
   using test_view = cina::new_type<int&, "View">;
   int i{};
