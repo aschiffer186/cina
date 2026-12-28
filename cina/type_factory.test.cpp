@@ -68,4 +68,11 @@ TEST(type_factory, strong_type_base) {
                const_pointer,
                cina::skills::indirection::skill<
                    cina::_detail::_strong_type_impl<const test*, "Pointer">>>));
+
+  // Make sure we aren't adding fluff
+  EXPECT_EQ(sizeof(type), sizeof(test));
+  EXPECT_EQ(alignof(type), alignof(test));
+  EXPECT_TRUE(std::is_standard_layout_v<type>);
+  EXPECT_TRUE(std::is_structural_v<type>);
+  EXPECT_TRUE(std::is_implicit_lifetime_v<type>);
 }
