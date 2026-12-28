@@ -18,12 +18,21 @@ define PUSH_WARNING()
 #endif
 
 #if defined(__clang__) || defined(__GNUC__)
-#define SUPPRESS_ATTRIBUTE_WARNING(warning)                                    \
+#define SUPPRESS_ATTRIBUTE_WARNING()                                           \
   _Pragma("GCC diagnostic warning \"-Wattribute-warning\"")
 #elif defined(_MSVC_VER)
-#define SUPPRESS_WARNING(warning) warning(default : warning)
+#define SUPPRESS_ATTRIBUTE_WARNING(warning) warning(default : warning)
 #else
-#define SUPPRESS_WARNING()
+#define SUPPRESS_ATTRIBUTE_WARNING()
+#endif
+
+#if defined(__clang__) || defined(__GNUC__)
+#define REMOVE_ATTRIBUTE_WARNING()                                             \
+  _Pragma("GCC diagnostic ignored \"-Wattribute-warning\"")
+#elif defined(_MSVC_VER)
+#define REMOVE_ATTRIBUTE_WARNING(warning) warning(default : warning)
+#else
+#define SUPPRESS_ATTRIBUTE_WARNING()
 #endif
 
 #if defined(__clang__) || defined(__GNUC__)

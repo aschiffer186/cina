@@ -231,17 +231,22 @@ public:
     return _m_warning_do_not_use;
   }
 
-  PUSH_WARNING()
-  SUPPRESS_ATTRIBUTE_WARNING()
+  template <typename Self>
+  constexpr auto unwrap_unsafe(this Self&& self) noexcept -> auto&& {
+    PUSH_WARNING()
+    SUPPRESS_ATTRIBUTE_WARNING()
+    return std::forward<Self>(self).unwrap_unsafe_imp();
+    POP_WARNING()
+  }
+
+private:
   template <typename Self>
   WARNING("Using this function is unsafe and can potentially circumvent type "
           "safety checks.")
-  constexpr auto unwrap_unsafe(this Self&& self) noexcept -> auto&& {
+  constexpr auto unwrap_unsafe_impl(this Self&& self) noexcept -> auto&& {
     return std::forward<Self>(self._m_warning_do_not_use);
   }
-  POP_WARNING()
 
-private:
   friend auto swap(strong_type& lhs, strong_type& rhs) noexcept -> void {
     std::ranges::swap(lhs._m_warning_do_not_use, rhs._m_warning_do_not_use);
   }

@@ -1,6 +1,8 @@
 #ifndef CINA_SKILLS_HPP
 #define CINA_SKILLS_HPP
 
+#include <cina/config.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -82,7 +84,8 @@ struct _indirection {
   }
 
   template <typename T>
-  constexpr auto operator()(T&& value) const noexcept -> T* {
+  constexpr auto operator()(T&& value) const noexcept
+      -> std::remove_reference_t<T>* {
     return &value;
   }
 };
@@ -94,9 +97,12 @@ struct indirection {
   template <typename> struct skill {
     template <typename Self>
     constexpr auto operator->(this Self&& self) noexcept(
-        noexcept(cina_indirection(std::forward<Self>(self).unwrap())))
+        noexcept(noexcept(cina_indirection(std::forward<Self>(self).unwrap()))))
         -> decltype(auto) {
-      return cina_indirection(std::forward<Self>(self).unwrap());
+      // Use raw member variable because of warnings configuration.
+      // This is ok because we are the library and we know what we are doing...
+      return cina_indirection(
+          std::forward_like<Self>(self._m_warning_do_not_use));
     }
   };
 };
