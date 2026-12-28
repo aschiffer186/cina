@@ -3,6 +3,31 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <vector>
+
+TEST(strong_type, cxx_properties) {
+  // Strong type wrappers should be laid out exactly like the underlying type
+  // with no fluff.
+  using test_type = cina::strong_type<int, "Tag">;
+  EXPECT_EQ(sizeof(test_type), sizeof(int));
+  EXPECT_EQ(alignof(test_type), alignof(int));
+  EXPECT_TRUE(std::is_standard_layout_v<test_type>);
+  EXPECT_TRUE(std::is_structural_v<test_type>);
+  EXPECT_TRUE(std::is_implicit_lifetime_v<test_type>);
+
+  struct complicated_type {
+    virtual ~complicated_type() {}
+
+    virtual void func() {}
+  };
+
+  using test_type2 = cina::strong_type<complicated_type, "Tag">;
+  EXPECT_EQ(sizeof(test_type2), sizeof(complicated_type));
+  EXPECT_EQ(alignof(test_type2), alignof(complicated_type));
+  EXPECT_FALSE(std::is_standard_layout_v<test_type2>);
+  EXPECT_FALSE(std::is_structural_v<test_type2>);
+  EXPECT_FALSE(std::is_implicit_lifetime_v<test_type2>);
+}
 
 TEST(strong_type, constructor) {
   // Only test non-trivial constructor properties
@@ -128,45 +153,3 @@ TEST(strong_type, unwrap) {
   *pt.unwrap() = 6;
   EXPECT_EQ(i, 6);
 }
-
-// TEST(strong_type, indirection) {
-//   // Allow non-const pointers for normal-types
-//   cina::strong_type<int, "Tag"> st;
-//   EXPECT_TRUE((std::same_as<decltype(st.operator->()), int*>));
-
-//   const cina::strong_type<int, "Tag"> st2;
-//   EXPECT_TRUE((std::same_as<decltype(st2.operator->()), const int*>));
-
-//   cina::strong_type<const int, "Tag"> st3;
-//   EXPECT_TRUE((std::same_as<decltype(st3.operator->()), const int*>));
-
-//   const cina::strong_type<const int, "Tag"> st4;
-//   EXPECT_TRUE((std::same_as<decltype(st4.operator->()), const int*>));
-
-//   // Ensure shallow const for references
-//   int i;
-//   cina::strong_type<int&, "Tag"> rt{i};
-//   EXPECT_TRUE((std::same_as<decltype(rt.operator->()), int*>));
-
-//   const cina::strong_type<int&, "Tag"> rt2{i};
-//   EXPECT_TRUE((std::same_as<decltype(rt2.operator->()), int*>));
-
-//   cina::strong_type<const int&, "Tag"> rt3{i};
-//   EXPECT_TRUE((std::same_as<decltype(rt3.operator->()), const int*>));
-
-//   const cina::strong_type<const int&, "Tag"> rt4{i};
-//   EXPECT_TRUE((std::same_as<decltype(rt4.operator->()), const int*>));
-
-//   // Ensure shallow const for pointers
-//   cina::strong_type<int*, "Tag"> pt;
-//   EXPECT_TRUE((std::same_as<decltype(pt.operator->()), int*>));
-
-//   const cina::strong_type<int*, "Tag"> pt2;
-//   EXPECT_TRUE((std::same_as<decltype(pt2.operator->()), int*>));
-
-//   cina::strong_type<const int*, "Tag"> pt3;
-//   EXPECT_TRUE((std::same_as<decltype(pt3.operator->()), const int*>));
-
-//   const cina::strong_type<const int*, "Tag"> pt4;
-//   EXPECT_TRUE((std::same_as<decltype(pt4.operator->()), const int*>));
-// }
