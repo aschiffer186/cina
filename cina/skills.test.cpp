@@ -45,4 +45,25 @@ TEST(skills, dereference) {
 
   const const_test_view ctv2{i};
   EXPECT_TRUE((std::same_as<decltype(*ctv2), const int&>));
+
+  // Test that pointers dereference to references and have shallow const
+  using test_pointer = cina::new_type<int*, "Pointer">;
+  test_pointer tp{&i};
+  EXPECT_TRUE((std::same_as<decltype(*tp), int&>));
+  EXPECT_EQ(&*tp, &i);
+  *tp = 20;
+  EXPECT_EQ(i, 20);
+
+  const test_pointer tp2{&i};
+  EXPECT_TRUE((std::same_as<decltype(*tp2), int&>));
+  EXPECT_EQ(&*tp2, &i);
+  *tp2 = 25;
+  EXPECT_EQ(i, 25);
+
+  using const_test_pointer = cina::new_type<const int*, "Pointer">;
+  const_test_pointer ctp1{&i};
+  EXPECT_TRUE((std::same_as<decltype(*ctp1), const int&>));
+
+  const const_test_pointer ctp2{&i};
+  EXPECT_TRUE((std::same_as<decltype(*ctp2), const int&>));
 }
