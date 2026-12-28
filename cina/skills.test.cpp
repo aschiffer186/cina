@@ -30,4 +30,19 @@ TEST(skills, dereference) {
   using test_view = cina::new_type<int&, "View">;
   int i{};
   test_view tv{i};
+  EXPECT_TRUE((std::same_as<decltype(*tv), int&>));
+  *tv = 5;
+  EXPECT_EQ(i, 5);
+
+  const test_view tv2{i};
+  EXPECT_TRUE((std::same_as<decltype(*tv2), int&>));
+  *tv2 = 10;
+  EXPECT_EQ(i, 10);
+
+  using const_test_view = cina::new_type<const int&, "View">;
+  const_test_view ctv{i};
+  EXPECT_TRUE((std::same_as<decltype(*ctv), const int&>));
+
+  const const_test_view ctv2{i};
+  EXPECT_TRUE((std::same_as<decltype(*ctv2), const int&>));
 }
