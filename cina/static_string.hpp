@@ -4,18 +4,19 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <string_view>
 
 namespace cina {
 template <std::size_t Length> struct static_string {
-  std::array<char, Length> m_data;
+  char m_data[Length]{};
 
   constexpr static_string(const char (&str)[Length]) {
-    std::ranges::copy(str, m_data.begin());
+    std::ranges::copy(str, m_data);
   }
 
   constexpr operator std::string_view() const {
-    return std::string_view{m_data.begin(), m_data.end()};
+    return std::string_view{m_data, m_data + Length};
   }
 
   friend auto constexpr operator==(const static_string& lhs,
@@ -29,7 +30,8 @@ constexpr auto operator==([[maybe_unused]] const static_string<Length1>& lhs,
   if constexpr (Length1 != Length2) {
     return false;
   } else {
-    return std::ranges::equal(lhs.m_data, rhs.m_data);
+    return std::equal(lhs.m_data, lhs.m_data + Length1, rhs.m_data,
+                      rhs.m_data + Length2);
   }
 }
 } // namespace cina

@@ -71,3 +71,10 @@ Testing/
 # VS Code generated files
 .vscode/
 .clangd
+
+# Doxygen generated files
+html/
+latex/
+
+# Other
+.DS_Store

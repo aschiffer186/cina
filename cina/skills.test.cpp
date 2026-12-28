@@ -1,0 +1,33 @@
+#include <cina/skills.hpp>
+#include <cina/type_factory.hpp>
+
+#include <gtest/gtest.h>
+
+#include <concepts>
+
+TEST(skills, dereference) {
+  using test_type = cina::new_type<int, "Tag">;
+  using const_test_type = cina::new_type<const int, "Tag2">;
+
+  // No non-const access to non-reference types
+  test_type t1{5};
+  EXPECT_TRUE((std::same_as<decltype(*t1), const int&>));
+  EXPECT_EQ(*t1, 5);
+
+  const test_type t2{5};
+  EXPECT_TRUE((std::same_as<decltype(*t2), const int&>));
+  EXPECT_EQ(*t2, 5);
+
+  const_test_type ct1{};
+  EXPECT_TRUE((std::same_as<decltype(*ct1), const int&>));
+  EXPECT_EQ(*ct1, 0);
+
+  const const_test_type ct2{};
+  EXPECT_TRUE((std::same_as<decltype(*ct2), const int&>));
+  EXPECT_EQ(*ct2, 0);
+
+  // Test that references have shallow const
+  using test_view = cina::new_type<int&, "View">;
+  int i{};
+  test_view tv{i};
+}
