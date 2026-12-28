@@ -251,6 +251,21 @@ private:
     std::ranges::swap(lhs._m_warning_do_not_use, rhs._m_warning_do_not_use);
   }
 };
+
+namespace _detail {
+template <typename T, static_string Tag>
+constexpr auto _base_type(strong_type<T, Tag>) -> strong_type<T, Tag>;
+
+template <typename T, typename = void> constexpr bool _is_strong_type_v = false;
+
+template <typename T>
+constexpr bool
+    _is_strong_type_v<T, std::void_t<decltype(_base_type(std::declval<T>()))>> =
+        true;
+} // namespace _detail
+
+template <typename T>
+concept strong_type_like = _detail::_is_strong_type_v<T>;
 } // namespace cina
 
 #endif

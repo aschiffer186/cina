@@ -2,6 +2,7 @@
 #define CINA_SKILLS_HPP
 
 #include <cina/config.hpp>
+#include <cina/strong_type.hpp>
 
 #include <algorithm>
 #include <array>
@@ -34,13 +35,25 @@ struct _dereference {
     return cina_dereference_impl(std::forward<T>(value));
   }
 
-  template <typename T> constexpr auto operator()(T* ptr) const noexcept -> T& {
-    return *ptr;
+  template <typename T>
+    requires std::is_pointer_v<typename T::value_type>
+  constexpr auto operator()(const T& ptr) const noexcept -> auto&& {
+    return *(ptr.unwrap());
   }
 
   template <typename T>
+    requires(
+        !std::is_reference_v<typename std::remove_reference_t<T>::value_type> &&
+        !std::is_pointer_v<typename std::remove_reference_t<T>::value_type>)
   constexpr auto operator()(T&& value) const noexcept -> decltype(auto) {
-    return std::forward<T>(value);
+    return std::forward<T>(value).unwrap();
+  }
+
+  template <typename T>
+    requires(std::is_reference_v<typename T::value_type>)
+  constexpr auto operator()(const T& value) const noexcept ->
+      typename T::value_type {
+    return value.unwrap();
   }
 };
 } // namespace _detail
@@ -50,10 +63,9 @@ constexpr _detail::_dereference cina_dereference{};
 struct dereference {
   template <typename> struct skill {
     template <typename Self>
-    constexpr auto operator*(this Self&& self) noexcept(
-        noexcept(cina_dereference(std::forward<Self>(self).unwrap())))
-        -> decltype(auto) {
-      return cina_dereference(std::forward<Self>(self).unwrap());
+    constexpr auto operator*(this Self&& self) noexcept(noexcept(
+        cina_dereference(std::forward<Self>(self)))) -> decltype(auto) {
+      return cina_dereference(std::forward<Self>(self));
     }
   };
 };
@@ -79,14 +91,25 @@ struct _indirection {
   }
 
   template <typename T>
-  constexpr auto operator()(T* value) const noexcept -> T* {
-    return value;
+    requires std::is_pointer_v<typename T::value_type>
+  constexpr auto operator()(const T& value) const noexcept ->
+      typename T::value_type* {
+    return value.unwrap();
   }
 
   template <typename T>
-  constexpr auto operator()(T&& value) const noexcept
-      -> std::remove_reference_t<T>* {
-    return &value;
+    requires(
+        !std::is_pointer_v<typename std::remove_reference_t<T>::value_type> &&
+        !std::is_reference_v<typename std::remove_reference_t<T>::value_type>)
+  constexpr auto operator()(T&& value) const noexcept -> auto* {
+    return &std::forward<T>(value)._m_warning_do_not_use;
+  }
+
+  template <typename T>
+    requires std::is_reference_v<typename T::value_type>
+  constexpr auto operator()(const T& value) const noexcept
+      -> std::remove_reference_t<typename T::value_type>* {
+    return &value.unwrap();
   }
 };
 } // namespace _detail
@@ -97,12 +120,9 @@ struct indirection {
   template <typename> struct skill {
     template <typename Self>
     constexpr auto operator->(this Self&& self) noexcept(
-        noexcept(noexcept(cina_indirection(std::forward<Self>(self).unwrap()))))
+        noexcept(noexcept(cina_indirection(std::forward<Self>(self)))))
         -> decltype(auto) {
-      // Use raw member variable because of warnings configuration.
-      // This is ok because we are the library and we know what we are doing...
-      return cina_indirection(
-          std::forward_like<Self>(self._m_warning_do_not_use));
+      return cina_indirection(std::forward_like<Self>(self));
     }
   };
 };
