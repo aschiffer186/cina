@@ -145,16 +145,16 @@ struct _equality {
   constexpr auto operator()(T&& lhs, T&& rhs) const
       noexcept(noexcept(cina_equality_impl(std::forward<T>(lhs),
                                            std::forward<T>(rhs)))) -> bool {
-    return cina_equality_impl(lhs, rhs);
+    return cina_equality_impl(std::forward<T>(lhs), std::forward<T>(rhs));
   }
 
   template <typename T>
     requires requires(const T& lhs, const T& rhs) {
-      { lhs == rhs } -> std::convertible_to<bool>;
+      { lhs.unwrap() == rhs.unwrap() } -> std::convertible_to<bool>;
     }
   constexpr auto operator()(const T& lhs, const T& rhs) const
-      noexcept(noexcept(lhs == rhs)) -> bool {
-    return lhs == rhs;
+      noexcept(noexcept(lhs.unwrap() == rhs.unwrap())) -> bool {
+    return lhs.unwrap() == rhs.unwrap();
   }
 };
 } // namespace _detail
@@ -165,7 +165,7 @@ template <typename T> struct enable_equality : std::false_type {};
 
 template <typename T>
   requires requires(T&& lhs, T&& rhs) {
-    cina_equality(std::forward<T>(lhs.unwrap()), std::forward<T>(rhs.unwrap()));
+    cina_equality(std::forward<T>(lhs), std::forward<T>(rhs));
   }
 struct enable_equality<T> : std::true_type {};
 
@@ -174,8 +174,7 @@ struct equality {
     template <typename U = Derived>
       requires std::convertible_to<U, Derived>
     friend auto operator==(U&& lhs, U&& rhs) -> bool {
-      return cina_equality(std::forward<U>(lhs).unwrap(),
-                           std::forward<U>(rhs).unwrap());
+      return cina_equality(std::forward<U>(lhs), std::forward<U>(rhs));
     }
   };
 };
@@ -211,18 +210,22 @@ struct _compare_three_way {
   }
 
   template <typename T>
-    requires _enable_compare_three_way<T>
+    requires _enable_compare_three_way<
+        typename std::remove_reference_t<T>::value_type>
   constexpr auto operator()(T&& lhs, T&& rhs) const
-      noexcept(noexcept(std::compare_three_way(std::forward<T>(lhs),
-                                               std::forward<T>(rhs)))) {
-    return std::compare_three_way(std::forward<T>(lhs), std::forward<T>(rhs));
+      noexcept(noexcept(std::compare_three_way(
+          std::forward<T>(lhs).unwrap(), std::forward<T>(rhs).unwrap()))) {
+    return std::compare_three_way(std::forward<T>(lhs).unwrap(),
+                                  std::forward<T>(rhs).unwrap());
   }
 
   template <typename T>
-    requires _enable_three_way_operator<T>
+    requires _enable_three_way_operator<
+        typename std::remove_reference_t<T>::value_type>
   constexpr auto operator()(T&& lhs, T&& rhs) const
-      noexcept(noexcept(std::forward<T>(lhs) <=> std::forward<T>(rhs))) {
-    return std::forward<T>(lhs) <=> std::forward<T>(rhs);
+      noexcept(noexcept(std::forward<T>(lhs).unwrap() <=>
+                        std::forward<T>(rhs).unwrap())) {
+    return std::forward<T>(lhs).unwrap() <=> std::forward<T>(rhs).unwrap();
   }
 };
 } // namespace _detail
@@ -233,8 +236,7 @@ template <typename T> struct enable_compare_three_way : std::false_type {};
 
 template <typename T>
   requires requires(T&& lhs, T&& rhs) {
-    cina_compare_three_way(std::forward<T>(lhs.unwrap()),
-                           std::forward<T>(rhs.unwrap()));
+    cina_compare_three_way(std::forward<T>(lhs), std::forward<T>(rhs));
   }
 struct enable_compare_three_way<T> : std::true_type {};
 
@@ -243,8 +245,7 @@ struct compare_three_way {
     template <typename U = Derived>
       requires std::convertible_to<U, Derived>
     friend constexpr auto operator<=>(U&& lhs, U&& rhs) {
-      return cina_compare_three_way(std::forward<U>(lhs.unwrap()),
-                                    std::forward<U>(rhs.unwrap()));
+      return cina_compare_three_way(std::forward<U>(lhs), std::forward<U>(rhs));
     }
   };
 };
@@ -272,11 +273,14 @@ struct _print {
 
   template <typename T>
     requires requires(std::ostream& os, T&& value) {
-      { os << std::forward<T>(value) } -> std::convertible_to<std::ostream&>;
+      {
+        os << std::forward<T>(value).unwrap()
+      } -> std::convertible_to<std::ostream&>;
     }
   constexpr auto operator()(std::ostream& os, T&& value) const
-      noexcept(noexcept(os << std::forward<T>(value))) -> std::ostream& {
-    return os << std::forward<T>(value);
+      noexcept(noexcept(os << std::forward<T>(value).unwrap()))
+          -> std::ostream& {
+    return os << std::forward<T>(value).unwrap();
   }
 };
 } // namespace _detail
@@ -297,7 +301,7 @@ struct print {
       requires std::convertible_to<U, Derived>
     friend constexpr auto operator<<(std::ostream& os, U&& value)
         -> std::ostream& {
-      return cina_print(os, std::forward<U>(value).unwrap());
+      return cina_print(os, std::forward<U>(value));
     }
   };
 };
@@ -322,11 +326,15 @@ struct _read {
 
   template <typename T>
     requires requires(std::istream& is, T& value) {
-      { is >> value } -> std::convertible_to<std::istream&>;
+      {
+        is >> value._m_warning_do_not_use
+      } -> std::convertible_to<std::istream&>;
     }
   constexpr auto operator()(std::istream& is, T& value) const
-      noexcept(noexcept(is >> value)) -> std::istream& {
-    return is >> value;
+      noexcept(noexcept(is >> value._m_warning_do_not_use)) -> std::istream& {
+    // Safety: this is ok because we are the library and we know what we are
+    // doing...
+    return is >> value._m_warning_do_not_use;
   }
 };
 } // namespace _detail
@@ -342,8 +350,7 @@ struct enable_read<T> : std::true_type {};
 struct read {
   template <typename Derived> struct skill {
     friend auto operator<<(std::istream& is, Derived& value) -> std::istream& {
-      // Ok to user here because we are the library...
-      return cina_real(is, value.unwrap_unsafe());
+      return cina_real(is, value);
     }
   };
 };
